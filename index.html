@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Downloader</title>
+    <style>
+        /* --- THEME & RESET --- */
+        :root {
+            --bg-color: #050510;
+            --text-color: #ffffff;
+            --accent-color: #00d4ff; /* Cool Cyan */
+            --input-bg: #1a1a2e;
+            --glow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden; /* Prevents scrollbars from mouse effects */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        /* --- OPENING ANIMATION --- */
+        .container {
+            text-align: center;
+            z-index: 10;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 1.5s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- TYPOGRAPHY --- */
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+        }
+
+        /* --- INPUT BOX --- */
+        .input-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        input[type="text"] {
+            background-color: var(--input-bg);
+            border: 2px solid #333;
+            border-radius: 15px;
+            padding: 15px 25px;
+            font-size: 1.5rem;
+            color: var(--text-color);
+            width: 400px;
+            text-align: center;
+            outline: none;
+            transition: 0.3s;
+            box-shadow: 0 0 0 rgba(0, 212, 255, 0); /* Start hidden */
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-color);
+            box-shadow: var(--glow);
+        }
+
+        /* The Dot Masking Effect */
+        /* We use a font that makes characters look like dots, but we handle it via JS too */
+        input.masked {
+            -webkit-text-security: disc; /* Standard CSS for dots */
+            font-family: monospace; /* Ensures dots align well */
+            letter-spacing: 5px;
+        }
+
+        /* --- BUTTON --- */
+        button {
+            margin-top: 20px;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            background-color: transparent;
+            border: 2px solid var(--accent-color);
+            color: var(--accent-color);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: var(--accent-color);
+            color: var(--bg-color);
+            box-shadow: var(--glow);
+        }
+
+        /* --- MOUSE EFFECTS --- */
+        .cursor-glow {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(0, 212, 255, 0.15) 0%, rgba(0,0,0,0) 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+        }
+
+        .click-particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: var(--accent-color);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: explode 0.5s ease-out forwards;
+        }
+
+        @keyframes explode {
+            to { transform: translate(var(--x), var(--y)) scale(0); opacity: 0; }
+        }
+
+        /* --- STATUS MESSAGE --- */
+        #status {
+            margin-top: 15px;
+            height: 20px;
+            color: #888;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Mouse Glow Element -->
+    <div class="cursor-glow" id="glow"></div>
+
+    <div class="container">
+        <h1>PASTE GAME ID HERE</h1>
+        
+        <div class="input-wrapper">
+            <!-- The data in this input is masked using CSS/JS -->
+            <input type="text" id="gameInput" placeholder="Paste ID..." autocomplete="off" spellcheck="false">
+        </div>
+        <br>
+        <button onclick="handleSubmit()">SEND & DOWNLOAD</button>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        // --- 1. MOUSE EFFECTS ---
+        const glow = document.getElementById('glow');
+
+        // Move Glow
+        document.addEventListener('mousemove', (e) => {
+            glow.style.left = e.pageX + 'px';
+            glow.style.top = e.pageY + 'px';
+        });
+
+        // Click Particles
+        document.addEventListener('click', (e) => {
+            for (let i = 0; i < 5; i++) {
+                createParticle(e.pageX, e.pageY);
+            }
+        });
+
+        function createParticle(x, y) {
+            const particle = document.createElement('div');
+            particle.classList.add('click-particle');
+            particle.style.left = x + 'px';
+            particle.style.top = y + 'px';
+            
+            // Random direction
+            const randomX = (Math.random() - 0.5) * 200;
+            const randomY = (Math.random() - 0.5) * 200;
+            
+            particle.style.setProperty('--x', randomX + 'px');
+            particle.style.setProperty('--y', randomY + 'px');
+            
+            document.body.appendChild(particle);
+            
+            setTimeout(() => particle.remove(), 500);
+        }
+
+        // --- 2. LOGIC & DATA ---
+
+        // The IDs from your image
+        const VALID_IDS = [
+            "142823291",       // Murder Mystery 2
+            "107778070777162", // Steal An Egg
+            "120219252362013", // Throw Food For Animals
+            "123923334828954", // Steal a Brainrot
+            "17625359962"      // RIVALS
+        ];
+
+        // REPLACE THIS WITH YOUR GOOGLE APPS SCRIPT URL (See Part 2)
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzPytdCSy4RoprTiuKQU2VPqaIsghOyEYPxe26Mh4FMTIoUi6DW6ef2EeEFWgxNI_l-yw/exec";
+
+        // Function to handle submit
+        async function handleSubmit() {
+            const inputField = document.getElementById('gameInput');
+            const statusDiv = document.getElementById('status');
+            let rawInput = inputField.value.trim();
+
+            // 1. Basic validation
+            if (!rawInput) {
+                statusDiv.innerText = "Please enter an ID.";
+                return;
+            }
+
+            // 2. Mask the input immediately (Turns text into dots)
+            // Note: This keeps the actual value in JS, but visually masks it.
+            inputField.type = "password"; 
+            inputField.classList.add('masked');
+
+            statusDiv.innerText = "Processing...";
+
+            // 3. Logic to match ID
+            // We look for the ID inside the input (incase they pasted the whole filename)
+            let foundId = null;
+            for (let id of VALID_IDS) {
+                if (rawInput.includes(id)) {
+                    foundId = id;
+                    break;
+                }
+            }
+
+            // 4. Send Log to Google Drive (Fire and forget)
+            sendLog(rawInput, foundId);
+
+            // 5. Handle Download
+            if (foundId) {
+                statusDiv.innerText = `Match found! Downloading ${foundId}...`;
+                triggerDownload(foundId);
+            } else {
+                statusDiv.innerText = "No ID matched. Downloading random file...";
+                triggerDownload("RANDOM");
+            }
+        }
+
+        // Function to send log to Google Apps Script
+        function sendLog(userInput, matchedId) {
+            if (SCRIPT_URL === "YOUR_GOOGLE_SCRIPT_URL_HERE") {
+                console.log("No script URL set. Skipping log.");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('input', userInput);
+            formData.append('matched', matchedId || "NONE");
+
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => console.log("Log sent successfully"))
+            .catch(error => console.error("Error sending log:", error));
+        }
+
+        // Function to trigger the download
+        function triggerDownload(id) {
+            // ** IMPORTANT: YOU MUST REPLACE THESE LINKS WITH YOUR ACTUAL GOOGLE DRIVE LINKS **
+            // To get a direct link: Share file -> Anyone with link -> Copy Link.
+            // Change "/view?usp=sharing" to "/uc?export=download&id=FILE_ID"
+            
+            // Example mapping (You must fill these in):
+            const fileLinks = {
+                "142823291": "https://drive.google.com/file/d/1_H9b8Yc657_JLDKEtrudsYUPc2hS7WE0/view?usp=drive_link",
+                "107778070777162": "https://drive.google.com/file/d/1JxGsnq6rjyHJzcKdyXfqOD_1Ue890RfV/view?usp=drive_link",
+                "120219252362013": "https://drive.google.com/file/d/1UtT7CGgstQ3uUTRFwRws0nmYV33knmAA/view?usp=drive_link",
+                "123923334828954": "https://drive.google.com/file/d/1TXjkOYxR-Z4bWWnu2vb-txwMTOHeAANz/view?usp=drive_link",
+                "17625359962": "https://drive.google.com/file/d/1mqdLm8TW1YJ5qULtevT7U0-h2lKjaVh1/view?usp=drive_link",
+                // Random file logic (e.g., a default file)
+                "RANDOM": "https://drive.google.com/uc?export=download&id=YOUR_FILE_ID_FOR_RANDOM_FILE" 
+            };
+
+            const downloadUrl = fileLinks[id] || fileLinks["RANDOM"];
+
+            // Create a temporary anchor tag to trigger download
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            // The 'download' attribute might not work for cross-origin Google Drive links, 
+            // but the browser will navigate to the download page.
+            link.setAttribute('download', ''); 
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        // UI Logic: Revert masking on clicking input to allow editing
+        document.getElementById('gameInput').addEventListener('focus', function() {
+            this.type = "text";
+        });
+        
+        // Re-apply mask on blur if you want to hide it again
+        document.getElementById('gameInput').addEventListener('blur', function() {
+             if(this.value.length > 0) {
+                 this.type = "password";
+             }
+        });
+
+    </script>
+</body>
+</html>
