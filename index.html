@@ -1,313 +1,398 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Game Downloader</title>
+
     <style>
-        /* --- THEME & RESET --- */
+        /* ===== THEME ===== */
         :root {
-            --bg-color: #050510;
-            --text-color: #ffffff;
-            --accent-color: #00d4ff; /* Cool Cyan */
-            --input-bg: #1a1a2e;
-            --glow: 0 0 10px rgba(0, 212, 255, 0.5);
+            --bg: #03050b;
+            --blue: #168bff;
+            --blue-light: #57c7ff;
+            --text: #f2f7ff;
+            --muted: #8291a8;
+            --panel: rgba(10, 15, 29, 0.78);
+            --border: rgba(50, 130, 255, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         body {
             margin: 0;
-            padding: 0;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            overflow: hidden; /* Prevents scrollbars from mouse effects */
-            display: flex;
-            justify-content: center;
-            align-items: center;
             height: 100vh;
-            flex-direction: column;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Segoe UI", Arial, sans-serif;
         }
 
-        /* --- OPENING ANIMATION --- */
-        .container {
-            text-align: center;
-            z-index: 10;
-            opacity: 0;
-            transform: translateY(20px);
-            animation: fadeIn 1.5s ease-out forwards;
+        /* ===== BACKGROUND ===== */
+        .background {
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 50% 45%,
+                    rgba(0, 90, 255, 0.12), transparent 55%),
+                radial-gradient(ellipse at 10% 10%,
+                    rgba(0, 180, 255, 0.07), transparent 40%),
+                #03050b;
+            animation: backgroundMove 12s ease-in-out infinite alternate;
         }
 
-        @keyframes fadeIn {
-            to { opacity: 1; transform: translateY(0); }
+        @keyframes backgroundMove {
+            from { transform: scale(1); }
+            to { transform: scale(1.12); }
         }
 
-        /* --- TYPOGRAPHY --- */
-        h1 {
-            font-size: 3rem;
-            margin-bottom: 2rem;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
-        }
-
-        /* --- INPUT BOX --- */
-        .input-wrapper {
-            position: relative;
-            display: inline-block;
-        }
-
-        input[type="text"] {
-            background-color: var(--input-bg);
-            border: 2px solid #333;
-            border-radius: 15px;
-            padding: 15px 25px;
-            font-size: 1.5rem;
-            color: var(--text-color);
-            width: 400px;
-            text-align: center;
-            outline: none;
-            transition: 0.3s;
-            box-shadow: 0 0 0 rgba(0, 212, 255, 0); /* Start hidden */
-        }
-
-        input[type="text"]:focus {
-            border-color: var(--accent-color);
-            box-shadow: var(--glow);
-        }
-
-        /* The Dot Masking Effect */
-        /* We use a font that makes characters look like dots, but we handle it via JS too */
-        input.masked {
-            -webkit-text-security: disc; /* Standard CSS for dots */
-            font-family: monospace; /* Ensures dots align well */
-            letter-spacing: 5px;
-        }
-
-        /* --- BUTTON --- */
-        button {
-            margin-top: 20px;
-            padding: 15px 40px;
-            font-size: 1.2rem;
-            background-color: transparent;
-            border: 2px solid var(--accent-color);
-            color: var(--accent-color);
-            border-radius: 10px;
-            cursor: pointer;
-            transition: 0.3s;
-            text-transform: uppercase;
-            font-weight: bold;
-        }
-
-        button:hover {
-            background-color: var(--accent-color);
-            color: var(--bg-color);
-            box-shadow: var(--glow);
-        }
-
-        /* --- MOUSE EFFECTS --- */
-        .cursor-glow {
-            position: absolute;
-            width: 300px;
-            height: 300px;
-            background: radial-gradient(circle, rgba(0, 212, 255, 0.15) 0%, rgba(0,0,0,0) 70%);
-            border-radius: 50%;
+        /* ===== GRID ===== */
+        .grid {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(60,120,255,.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(60,120,255,.035) 1px, transparent 1px);
+            background-size: 45px 45px;
             pointer-events: none;
+            mask-image: linear-gradient(to bottom, black, transparent);
+        }
+
+        /* ===== MOUSE GLOW ===== */
+        .cursor-glow {
+            position: fixed;
+            width: 420px;
+            height: 420px;
+            border-radius: 50%;
+            background: radial-gradient(
+                circle,
+                rgba(0,120,255,.15),
+                rgba(0,80,255,.04) 40%,
+                transparent 70%
+            );
             transform: translate(-50%, -50%);
+            pointer-events: none;
             z-index: 1;
         }
 
-        .click-particle {
+        /* ===== CARD ===== */
+        .container {
+            position: relative;
+            z-index: 5;
+            width: min(520px, calc(100% - 35px));
+            padding: 45px 38px;
+            text-align: center;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            backdrop-filter: blur(20px);
+            box-shadow:
+                0 25px 80px rgba(0,0,0,.5),
+                0 0 30px rgba(0,115,255,.12);
+            opacity: 0;
+            transform: translateY(25px);
+            animation: enter .8s ease forwards;
+        }
+
+        .container::before {
+            content: "";
             position: absolute;
-            width: 10px;
-            height: 10px;
-            background-color: var(--accent-color);
+            top: 0;
+            left: 20%;
+            width: 60%;
+            height: 1px;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                var(--blue-light),
+                transparent
+            );
+            box-shadow: 0 0 15px var(--blue);
+        }
+
+        @keyframes enter {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ===== ICON ===== */
+        .icon-box {
+            width: 68px;
+            height: 68px;
+            margin: 0 auto 22px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 115, 255, .1);
+            border: 1px solid rgba(0, 145, 255, .25);
+            box-shadow: 0 0 25px rgba(0, 110, 255, .12);
+        }
+
+        .icon-box svg {
+            width: 32px;
+            height: 32px;
+            stroke: var(--blue-light);
+        }
+
+        /* ===== TITLE ===== */
+        h1 {
+            font-size: clamp(1.8rem, 5vw, 2.5rem);
+            font-weight: 800;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin: 0 0 12px;
+            background: linear-gradient(135deg, white, #6bbaff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: .95rem;
+            margin-bottom: 32px;
+            line-height: 1.6;
+        }
+
+        /* ===== INPUT ===== */
+        .input-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        input {
+            width: 100%;
+            height: 62px;
+            padding: 0 22px;
+            border-radius: 14px;
+            background: rgba(3,8,19,.9);
+            border: 1px solid rgba(65,110,180,.28);
+            color: white;
+            font-size: 1.1rem;
+            text-align: center;
+            outline: none;
+            transition: .25s ease;
+        }
+
+        input::placeholder {
+            color: #64748b;
+            letter-spacing: 1px;
+        }
+
+        input:focus {
+            border-color: var(--blue);
+            box-shadow:
+                0 0 0 4px rgba(0,120,255,.09),
+                0 0 25px rgba(0,100,255,.15);
+            transform: translateY(-1px);
+        }
+
+        /* ===== BUTTON ===== */
+        button {
+            width: 100%;
+            margin-top: 18px;
+            padding: 17px 24px;
+            border: 1px solid rgba(80,170,255,.5);
+            border-radius: 14px;
+            background: linear-gradient(135deg, #0758d7, #087bff);
+            color: white;
+            font-size: .95rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: .25s ease;
+            box-shadow: 0 8px 25px rgba(0,85,255,.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(135deg, #087bff, #16a5ff);
+            box-shadow: 0 10px 35px rgba(0,115,255,.35);
+        }
+
+        button:active {
+            transform: scale(.98);
+        }
+
+        /* ===== STATUS ===== */
+        #status {
+            margin-top: 20px;
+            min-height: 22px;
+            color: var(--blue-light);
+            font-size: .9rem;
+        }
+
+        .notice {
+            margin-top: 20px;
+            padding: 12px;
+            border: 1px solid rgba(70,100,150,.12);
+            border-radius: 10px;
+            background: rgba(0,0,0,.15);
+            color: #8291a8;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        /* ===== PARTICLES ===== */
+        .particle {
+            position: fixed;
+            width: 6px;
+            height: 6px;
+            background: #45b5ff;
             border-radius: 50%;
             pointer-events: none;
-            animation: explode 0.5s ease-out forwards;
+            box-shadow: 0 0 12px #168bff, 0 0 25px #168bff;
+            animation: explode .55s ease-out forwards;
+            z-index: 20;
         }
 
         @keyframes explode {
-            to { transform: translate(var(--x), var(--y)) scale(0); opacity: 0; }
+            to {
+                transform: translate(var(--x), var(--y)) scale(0);
+                opacity: 0;
+            }
         }
 
-        /* --- STATUS MESSAGE --- */
-        #status {
-            margin-top: 15px;
-            height: 20px;
-            color: #888;
-            font-size: 0.9rem;
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 600px) {
+            .container {
+                padding: 35px 22px;
+                border-radius: 20px;
+            }
+
+            h1 {
+                letter-spacing: 2px;
+            }
+
+            input {
+                font-size: 1rem;
+                height: 56px;
+            }
+
+            button {
+                padding: 15px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: .01ms !important;
+                transition-duration: .01ms !important;
+            }
         }
     </style>
 </head>
+
 <body>
 
-    <!-- Mouse Glow Element -->
+    <div class="background"></div>
+    <div class="grid"></div>
     <div class="cursor-glow" id="glow"></div>
 
     <div class="container">
-        <h1>PASTE GAME ID HERE</h1>
-        
-        <div class="input-wrapper">
-            <!-- The data in this input is masked using CSS/JS -->
-            <input type="text" id="gameInput" placeholder="Paste ID..." autocomplete="off" spellcheck="false">
+
+        <div class="icon-box">
+            <svg viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3"/>
+                <path d="M7 10l5 5 5-5"/>
+                <path d="M12 15V3"/>
+            </svg>
         </div>
-        <br>
-        <button onclick="handleSubmit()">SEND & DOWNLOAD</button>
+
+        <h1>Game Downloader</h1>
+
+        <p class="subtitle">
+            Enter a game ID below to get started.
+        </p>
+
+        <div class="input-wrapper">
+            <input
+                type="text"
+                id="gameInput"
+                placeholder="Paste game ID here..."
+                autocomplete="off"
+                spellcheck="false"
+            >
+        </div>
+
+        <button onclick="handleSubmit()">
+            Continue
+        </button>
+
         <div id="status"></div>
+
+        <div class="notice">
+            Only use downloads from sources you trust.
+            Check files before opening them.
+        </div>
+
     </div>
 
     <script>
-        // --- 1. MOUSE EFFECTS ---
+        // ===== MOUSE GLOW =====
         const glow = document.getElementById('glow');
 
-        // Move Glow
         document.addEventListener('mousemove', (e) => {
-            glow.style.left = e.pageX + 'px';
-            glow.style.top = e.pageY + 'px';
+            glow.style.left = e.clientX + 'px';
+            glow.style.top = e.clientY + 'px';
         });
 
-        // Click Particles
+        // ===== CLICK PARTICLES =====
         document.addEventListener('click', (e) => {
             for (let i = 0; i < 5; i++) {
-                createParticle(e.pageX, e.pageY);
+                createParticle(e.clientX, e.clientY);
             }
         });
 
         function createParticle(x, y) {
             const particle = document.createElement('div');
-            particle.classList.add('click-particle');
+            particle.classList.add('particle');
+
             particle.style.left = x + 'px';
             particle.style.top = y + 'px';
-            
-            // Random direction
-            const randomX = (Math.random() - 0.5) * 200;
-            const randomY = (Math.random() - 0.5) * 200;
-            
+
+            const randomX = (Math.random() - .5) * 200;
+            const randomY = (Math.random() - .5) * 200;
+
             particle.style.setProperty('--x', randomX + 'px');
             particle.style.setProperty('--y', randomY + 'px');
-            
+
             document.body.appendChild(particle);
-            
-            setTimeout(() => particle.remove(), 500);
+
+            setTimeout(() => particle.remove(), 550);
         }
 
-        // --- 2. LOGIC & DATA ---
+        // ===== LOCAL DEMO =====
+        function handleSubmit() {
+            const input = document.getElementById('gameInput');
+            const status = document.getElementById('status');
 
-        // The IDs from your image
-        const VALID_IDS = [
-            "142823291",       // Murder Mystery 2
-            "107778070777162", // Steal An Egg
-            "120219252362013", // Throw Food For Animals
-            "123923334828954", // Steal a Brainrot
-            "17625359962"      // RIVALS
-        ];
-
-        // REPLACE THIS WITH YOUR GOOGLE APPS SCRIPT URL (See Part 2)
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzPytdCSy4RoprTiuKQU2VPqaIsghOyEYPxe26Mh4FMTIoUi6DW6ef2EeEFWgxNI_l-yw/exec";
-
-        // Function to handle submit
-        async function handleSubmit() {
-            const inputField = document.getElementById('gameInput');
-            const statusDiv = document.getElementById('status');
-            let rawInput = inputField.value.trim();
-
-            // 1. Basic validation
-            if (!rawInput) {
-                statusDiv.innerText = "Please enter an ID.";
+            if (!input.value.trim()) {
+                status.textContent = 'Please enter a game ID.';
                 return;
             }
 
-            // 2. Mask the input immediately (Turns text into dots)
-            // Note: This keeps the actual value in JS, but visually masks it.
-            inputField.type = "password"; 
-            inputField.classList.add('masked');
-
-            statusDiv.innerText = "Processing...";
-
-            // 3. Logic to match ID
-            // We look for the ID inside the input (incase they pasted the whole filename)
-            let foundId = null;
-            for (let id of VALID_IDS) {
-                if (rawInput.includes(id)) {
-                    foundId = id;
-                    break;
-                }
-            }
-
-            // 4. Send Log to Google Drive (Fire and forget)
-            sendLog(rawInput, foundId);
-
-            // 5. Handle Download
-            if (foundId) {
-                statusDiv.innerText = `Match found! Downloading ${foundId}...`;
-                triggerDownload(foundId);
-            } else {
-                statusDiv.innerText = "No ID matched. Downloading random file...";
-                triggerDownload("RANDOM");
-            }
+            status.textContent = 'Demo mode — no data was sent and no file was downloaded.';
         }
 
-        // Function to send log to Google Apps Script
-        function sendLog(userInput, matchedId) {
-            if (SCRIPT_URL === "YOUR_GOOGLE_SCRIPT_URL_HERE") {
-                console.log("No script URL set. Skipping log.");
-                return;
+        document.getElementById('gameInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                handleSubmit();
             }
-
-            const formData = new FormData();
-            formData.append('input', userInput);
-            formData.append('matched', matchedId || "NONE");
-
-            fetch(SCRIPT_URL, {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => console.log("Log sent successfully"))
-            .catch(error => console.error("Error sending log:", error));
-        }
-
-        // Function to trigger the download
-        function triggerDownload(id) {
-            // ** IMPORTANT: YOU MUST REPLACE THESE LINKS WITH YOUR ACTUAL GOOGLE DRIVE LINKS **
-            // To get a direct link: Share file -> Anyone with link -> Copy Link.
-            // Change "/view?usp=sharing" to "/uc?export=download&id=FILE_ID"
-            
-            // Example mapping (You must fill these in):
-            const fileLinks = {
-                "142823291": "https://drive.google.com/file/d/1_H9b8Yc657_JLDKEtrudsYUPc2hS7WE0/view?usp=drive_link",
-                "107778070777162": "https://drive.google.com/file/d/1JxGsnq6rjyHJzcKdyXfqOD_1Ue890RfV/view?usp=drive_link",
-                "120219252362013": "https://drive.google.com/file/d/1UtT7CGgstQ3uUTRFwRws0nmYV33knmAA/view?usp=drive_link",
-                "123923334828954": "https://drive.google.com/file/d/1TXjkOYxR-Z4bWWnu2vb-txwMTOHeAANz/view?usp=drive_link",
-                "17625359962": "https://drive.google.com/file/d/1mqdLm8TW1YJ5qULtevT7U0-h2lKjaVh1/view?usp=drive_link",
-                // Random file logic (e.g., a default file)
-                "RANDOM": "https://drive.google.com/file/d/1mqdLm8TW1YJ5qULtevT7U0-h2lKjaVh1/view?usp=drive_link" 
-            };
-
-            const downloadUrl = fileLinks[id] || fileLinks["RANDOM"];
-
-            // Create a temporary anchor tag to trigger download
-            const link = document.createElement('a');
-            link.href = downloadUrl;
-            // The 'download' attribute might not work for cross-origin Google Drive links, 
-            // but the browser will navigate to the download page.
-            link.setAttribute('download', ''); 
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
-        
-        // UI Logic: Revert masking on clicking input to allow editing
-        document.getElementById('gameInput').addEventListener('focus', function() {
-            this.type = "text";
         });
-        
-        // Re-apply mask on blur if you want to hide it again
-        document.getElementById('gameInput').addEventListener('blur', function() {
-             if(this.value.length > 0) {
-                 this.type = "password";
-             }
-        });
-
     </script>
+
 </body>
 </html>
