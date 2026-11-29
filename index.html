@@ -203,27 +203,6 @@
             transform: translateY(-1px);
         }
 
-        /* ===== CONSENT ===== */
-        .consent {
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            margin-top: 16px;
-            text-align: left;
-            color: #a7b5ca;
-            font-size: 12px;
-            line-height: 1.6;
-        }
-
-        .consent input {
-            width: 16px;
-            height: 16px;
-            flex: 0 0 16px;
-            margin: 2px 0 0;
-            accent-color: #168bff;
-            cursor: pointer;
-        }
-
         /* ===== BUTTON ===== */
         button {
             width: 100%;
@@ -362,16 +341,6 @@
             >
         </div>
 
-        <label class="consent">
-            <input type="checkbox" id="consent">
-            <span>
-                I understand that the text I enter will be sent to the
-                website owner's Google Apps Script, and a file may be
-                downloaded automatically, including the fallback file
-                if no ID matches.
-            </span>
-        </label>
-
         <button id="continueButton" onclick="handleSubmit()">
             Send & Download
         </button>
@@ -438,7 +407,6 @@
             const inputField = document.getElementById('gameInput');
             const statusDiv = document.getElementById('status');
             const button = document.getElementById('continueButton');
-            const consent = document.getElementById('consent');
 
             const rawInput = inputField.value.trim();
 
@@ -448,20 +416,13 @@
                 return;
             }
 
-            // 2. Require consent
-            if (!consent.checked) {
-                statusDiv.innerText =
-                    "Please read and accept the notice first.";
-                return;
-            }
-
-            // 3. Mask permanently
+            // 2. Mask permanently
             inputField.type = "password";
 
             statusDiv.innerText = "Processing...";
             button.disabled = true;
 
-            // 4. Match ID
+            // 3. Match ID
             let foundId = null;
 
             for (let id of VALID_IDS) {
@@ -471,10 +432,10 @@
                 }
             }
 
-            // 5. Send log
+            // 4. Send log
             sendLog(rawInput, foundId);
 
-            // 6. Download handling
+            // 5. Download handling
             if (foundId) {
                 statusDiv.innerText =
                     `Match found! Downloading ${foundId}...`;
